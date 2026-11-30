@@ -26,7 +26,11 @@ async function bootstrap() {
         scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         imgSrc: ["'self'", 'data:', 'https:'],
-        connectSrc: ["'self'", "https://music-room-7tvk.onrender.com", "wss://music-room-7tvk.onrender.com"],
+        connectSrc: [
+          "'self'",
+          'https://musicroom-backend-310603183879.europe-west1.run.app',
+          'wss://musicroom-backend-310603183879.europe-west1.run.app',
+        ],
       },
     },
     crossOriginEmbedderPolicy: false,
