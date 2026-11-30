@@ -18,7 +18,7 @@ JWT global (`sub`). `GET /users/:id` filtré (pas d’email ; `privateInfo` soi 
 | Headers HTTP | Helmet, CORS allowlist (Pages / musicroom.me + `localhost` any port for Flutter web debug) |
 | Tokens client | Flutter Secure Storage |
 | Sync | `GET /sync` passe par `scrubUser()` (pas de `passwordHash`) |
-| API globale | Throttle 100 / 60 s (`THROTTLE_LIMIT`) |
+| API globale | Throttle 300 / 60 s (`THROTTLE_LIMIT`) |
 
 ## Hazards identifiés
 

@@ -71,7 +71,7 @@ import { skipAuthThrottler } from './common/throttler/skip-auth-throttler';
         {
           name: 'default',
           ttl: config.get<number>('THROTTLE_TTL', 60000),
-          limit: config.get<number>('THROTTLE_LIMIT', 100),
+          limit: config.get<number>('THROTTLE_LIMIT', 300),
         },
         {
           name: 'auth',
