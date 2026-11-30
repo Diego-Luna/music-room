@@ -179,18 +179,21 @@ void main() {
     expect(find.text('Full player'), findsOneWidget);
   });
 
-  testWidgets('opens the event when the bar is following one', (tester) async {
+  testWidgets('stays hidden while a track belongs to an event', (tester) async {
     await pumpBar(tester);
-    when(() => events.controlsPlayback(any(), any())).thenReturn(false);
     player.playTrack(first, voteRoomId: 'event-1');
     await tester.pump();
 
-    expect(find.byKey(const Key('mini_player_previous')), findsNothing);
-    expect(find.byKey(const Key('mini_player_next')), findsNothing);
+    expect(find.byKey(const Key('mini_player')), findsNothing);
+    expect(player.voteRoomId, 'event-1');
 
-    await tester.tap(find.byKey(const Key('mini_player_open')));
-    await tester.pumpAndSettle();
-    expect(find.text('Event event-1'), findsOneWidget);
+    player.stopIfFollowing('event-1');
+    await tester.pump();
+
+    expect(player.currentTrack, isNull);
+    expect(player.voteRoomId, isNull);
+    expect(audio.calls, contains('stop'));
+    expect(find.byKey(const Key('mini_player')), findsNothing);
   });
 
   testWidgets('left arrow restarts after 3s and skips back before that', (

@@ -4,14 +4,10 @@ import 'package:provider/provider.dart';
 import 'package:music_room_app/core/routing/route_names.dart';
 import 'package:music_room_app/core/theme/app_theme.dart';
 import 'package:music_room_app/models/track.dart';
-import 'package:music_room_app/providers/auth_provider.dart';
-import 'package:music_room_app/providers/events_provider.dart';
 import 'package:music_room_app/providers/player_provider.dart';
 
-/// Spotify-style bar shown while a track is loaded and the full player is closed.
-///
-/// Sits above the bottom navigation. Hidden when nothing has been played, and
-/// absent from the full-screen player because that route lives outside the shell.
+/// Spotify-style bar shown while a playlist track is loaded and the full player
+/// is closed. Hidden on an event page: that music stays on the page itself.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
@@ -25,55 +21,37 @@ class MiniPlayer extends StatelessWidget {
     }
 
     final track = player.currentTrack;
-    if (track == null) return const SizedBox.shrink();
+    // * Event audio stays on the event page. The bar is only for a playlist.
+    if (track == null || player.voteRoomId != null || _onEventPage(context)) {
+      return const SizedBox.shrink();
+    }
 
     final progress = (player.position.inMilliseconds / 30000).clamp(0.0, 1.0);
-    final roomId = player.voteRoomId;
 
     return _MiniPlayerBar(
       track: track,
       isPlaying: player.isPlaying,
       progress: progress,
-      onPrevious: roomId == null ? player.skipBackward : null,
-      onNext: roomId == null ? player.playNext : null,
-      onPlayPause: roomId == null
-          ? () {
-              if (player.isPlaying) {
-                player.pause();
-              } else {
-                player.resume();
-              }
-            }
-          : _sharedPlayPause(context, player, roomId),
-      onOpen: () {
-        final eventId = player.voteRoomId;
-        if (eventId != null) {
-          context.push(eventPath(eventId));
-          return;
+      onPrevious: player.skipBackward,
+      onNext: player.playNext,
+      onPlayPause: () {
+        if (player.isPlaying) {
+          player.pause();
+        } else {
+          player.resume();
         }
-        context.push(routePlayer);
       },
+      onOpen: () => context.push(routePlayer),
     );
   }
 }
 
-VoidCallback? _sharedPlayPause(
-  BuildContext context,
-  PlayerProvider player,
-  String roomId,
-) {
-  final events = context.watch<EventsProvider>();
-  final userId = context.watch<AuthProvider>().user?.id;
-  if (!events.controlsPlayback(userId, roomId)) return null;
-  return () async {
-    final pausing = events.roomById(roomId)?.playbackPausedAt == null;
-    await events.toggleRoomPlayback(roomId);
-    if (pausing) {
-      player.pause();
-    } else {
-      player.resume();
-    }
-  };
+bool _onEventPage(BuildContext context) {
+  final path = GoRouter.of(context).state.uri.path;
+  const prefix = '$routeEvents/';
+  if (!path.startsWith(prefix)) return false;
+  final id = path.substring(prefix.length);
+  return id.isNotEmpty && id != 'detail' && !id.contains('/');
 }
 
 class _MiniPlayerBar extends StatelessWidget {

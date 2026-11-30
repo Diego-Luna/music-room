@@ -407,6 +407,8 @@ class SocketProvider extends ChangeNotifier {
           );
           _eventsProvider.fetchEvents(force: true);
         }
+        // * The preview is only heard while that event page is open.
+        if (roomId == null || _currentRoomId != roomId) return;
         if (rawTrack == null) {
           _playerProvider.handlePlaybackPaused();
           return;
@@ -428,9 +430,7 @@ class SocketProvider extends ChangeNotifier {
           startedRaw == null ? null : DateTime.tryParse(startedRaw),
           pausedRaw == null ? null : DateTime.tryParse(pausedRaw),
         );
-        final hearingThisRoom =
-            _currentRoomId == roomId || _playerProvider.voteRoomId == roomId;
-        if (!hearingThisRoom) return;
+        if (_currentRoomId != roomId) return;
         if (pausedRaw != null) {
           _playerProvider.pause();
         } else {

@@ -29,17 +29,20 @@ class EventDetailPage extends StatefulWidget {
 class _EventDetailPageState extends State<EventDetailPage> {
   String? _roomId;
   String? _heardTrackId;
+  bool _quietedOtherPlayback = false;
   Room? _hint;
   bool _loading = true;
   String? _loadError;
   late SocketProvider _socketProvider;
   late EventsProvider _eventsProvider;
+  late PlayerProvider _playerProvider;
 
   @override
   void initState() {
     super.initState();
     _socketProvider = context.read<SocketProvider>();
     _eventsProvider = context.read<EventsProvider>();
+    _playerProvider = context.read<PlayerProvider>();
   }
 
   @override
@@ -47,9 +50,13 @@ class _EventDetailPageState extends State<EventDetailPage> {
     super.didChangeDependencies();
     final id = GoRouterState.of(context).pathParameters['eventId'];
     if (id == null || id.isEmpty || id == _roomId) return;
-    if (_roomId != null) _socketProvider.leaveRoom(_roomId!);
+    if (_roomId != null) {
+      _socketProvider.leaveRoom(_roomId!);
+      _playerProvider.stopIfFollowing(_roomId!);
+    }
     _roomId = id;
     _heardTrackId = null;
+    _quietedOtherPlayback = false;
     _loadError = null;
     final extra = GoRouterState.of(context).extra;
     final hinted = extra is Map ? extra['event'] as Room? : null;
@@ -93,6 +100,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
   void dispose() {
     if (_roomId != null) {
       _socketProvider.leaveRoom(_roomId!);
+      _playerProvider.stopIfFollowing(_roomId!);
     }
     super.dispose();
   }
@@ -393,10 +401,15 @@ class _EventDetailPageState extends State<EventDetailPage> {
 
   void _scheduleRoomPlayback(Room event) {
     final track = _currentRoomTrack(event);
-    if (track == null || track.id == _heardTrackId) return;
-    final preview = track.previewUrl;
-    if (preview == null || preview.isEmpty) return;
-    if (event.currentTrackStartedAt == null) return;
+    final preview = track?.previewUrl;
+    if (track == null ||
+        preview == null ||
+        preview.isEmpty ||
+        event.currentTrackStartedAt == null) {
+      _quietOtherPlayback();
+      return;
+    }
+    if (track.id == _heardTrackId) return;
     final elapsed = _sharedElapsed(event);
     const previewLength = Duration(seconds: 30);
     final position = elapsed >= previewLength ? previewLength : elapsed;
@@ -410,6 +423,19 @@ class _EventDetailPageState extends State<EventDetailPage> {
         autoplay: autoplay,
         voteRoomId: event.id,
       );
+    });
+  }
+
+  void _quietOtherPlayback() {
+    if (_quietedOtherPlayback || _playerProvider.voteRoomId != null) return;
+    if (!_playerProvider.isPlaying) {
+      _quietedOtherPlayback = true;
+      return;
+    }
+    _quietedOtherPlayback = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _playerProvider.voteRoomId != null) return;
+      _playerProvider.pause();
     });
   }
 

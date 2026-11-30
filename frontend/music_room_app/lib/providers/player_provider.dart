@@ -321,6 +321,23 @@ class PlayerProvider extends ChangeNotifier {
     await _audio.resume();
   }
 
+  // * Event listening is local to the open event page. Leaving that page drops
+  //   the shared track so it does not keep playing in the mini player.
+  void stopIfFollowing(String roomId) {
+    if (_voteRoomId != roomId) return;
+    _voteRoomId = null;
+    _currentTrack = null;
+    _queue = [];
+    _queueIndex = -1;
+    _isPlaying = false;
+    _playbackCompleted = false;
+    _position = Duration.zero;
+    _duration = Duration.zero;
+    _error = null;
+    notifyListeners();
+    unawaited(_audio.stop());
+  }
+
   void pause() {
     _error = null;
     if (!hasControlPermission) {
