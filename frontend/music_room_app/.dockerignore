@@ -1,0 +1,11 @@
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+ios/Pods/
+ios/.symlinks/
+android/.gradle/
+android/app/build/
+.idea/
+.vscode/
+.DS_Store
