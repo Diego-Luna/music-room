@@ -70,25 +70,39 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  void _handlePlayPause(
+  Future<void> _handlePlayPause(
     BuildContext context,
     PlayerProvider playerProvider,
     Track track,
-  ) {
+  ) async {
     final roomId = playerProvider.voteRoomId;
     if (roomId != null) {
       final events = context.read<EventsProvider>();
-      final userId = context.read<AuthProvider>().user?.id;
-      if (!events.controlsPlayback(userId, roomId)) return;
-      final pausing = events.roomById(roomId)?.playbackPausedAt == null;
-      events.toggleRoomPlayback(roomId).then((_) {
-        if (pausing) {
-          playerProvider.pause();
-        } else {
-          playerProvider.resume();
+      final room = events.roomById(roomId);
+      // ! Only control shared room playback while the room actually has an active track.
+      if (room?.currentTrackId != null) {
+        final userId = context.read<AuthProvider>().user?.id;
+        if (!events.controlsPlayback(userId, roomId)) return;
+        final pausing = room?.playbackPausedAt == null;
+        try {
+          await events.toggleRoomPlayback(roomId);
+          if (pausing) {
+            playerProvider.pause();
+          } else {
+            playerProvider.resume();
+          }
+        } catch (e) {
+          debugPrint('[PlayerPage] toggleRoomPlayback failed: $e');
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(events.error ?? 'Could not change playback.'),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
         }
-      });
-      return;
+        return;
+      }
     }
     if (playerProvider.isPlaying) {
       playerProvider.pause();
