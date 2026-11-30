@@ -47,9 +47,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  // * onReorderItem already adjusts newIndex for the removed oldIndex.
+  // * onReorder gives newIndex before removal when moving downward.
   Future<void> _onReorder(Room playlist, int oldIndex, int newIndex) async {
     if (!playlist.editableBy(_currentUserId(listen: false))) return;
+    if (oldIndex < newIndex) newIndex -= 1;
     if (newIndex == oldIndex) return;
 
     final reordered = List<Track>.from(_orderedTracks);
@@ -453,7 +454,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
           // Premium: grab a row with the mouse, or press and drag with a finger.
           SliverReorderableList(
             itemCount: _orderedTracks.length,
-            onReorderItem: canEdit
+            onReorder: canEdit
                 ? (oldIndex, newIndex) =>
                       _onReorder(playlist, oldIndex, newIndex)
                 : (oldIndex, newIndex) {},
