@@ -126,26 +126,7 @@ class EventsProvider extends ChangeNotifier {
     if (value != 0 && value != 1) {
       throw ArgumentError.value(value, 'value', 'Vote must be 1 or 0');
     }
-    final room = _findRoom(roomId);
-    final snapshot = room == null ? null : List<Track>.from(room.tracks);
-    if (room != null && snapshot != null) {
-      final currentId = room.currentTrackId;
-      final nextTracks = [
-        for (final track in snapshot)
-          if (track.id == trackId)
-            track.copyWith(
-              myVote: value,
-              score: track.score + (value - (track.myVote == 1 ? 1 : 0)),
-            )
-          else if (value == 1 && track.myVote == 1 && track.id != currentId)
-            track.copyWith(myVote: 0, score: track.score - 1)
-          else
-            track,
-      ];
-      _setTracks(roomId, nextTracks);
-    }
     _error = null;
-    notifyListeners();
     try {
       final position = (lat != null && lng != null)
           ? GeoPoint(lat: lat, lng: lng)
@@ -159,32 +140,10 @@ class EventsProvider extends ChangeNotifier {
       );
       await fetchEvents(force: true);
     } catch (e) {
-      if (snapshot != null) _setTracks(roomId, snapshot);
       _error = ApiErrorHandler.getMessage(e);
       notifyListeners();
       rethrow;
     }
-  }
-
-  Room? _findRoom(String roomId) {
-    for (final room in _events) {
-      if (room.id == roomId) return room;
-    }
-    final selected = _selectedEvent;
-    if (selected?.id == roomId) return selected;
-    return null;
-  }
-
-  void _setTracks(String roomId, List<Track> tracks) {
-    final sorted = [...tracks]..sort((a, b) => b.score.compareTo(a.score));
-    Room update(Room room) {
-      if (room.id != roomId) return room;
-      return room.copyWith(tracks: sorted);
-    }
-
-    _events = _events.map(update).toList();
-    final selected = _selectedEvent;
-    if (selected?.id == roomId) _selectedEvent = update(selected!);
   }
 
   // * Invite a friend to a (private) room — POST /rooms/:id/invitations.

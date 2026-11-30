@@ -94,10 +94,10 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     final tracks = provider.events.single.tracks;
-    expect(tracks.firstWhere((track) => track.id == 'held').myVote, 0);
-    expect(tracks.firstWhere((track) => track.id == 'held').score, 2);
-    expect(tracks.firstWhere((track) => track.id == 'next').myVote, 1);
-    expect(tracks.firstWhere((track) => track.id == 'next').score, 2);
+    expect(tracks.firstWhere((track) => track.id == 'held').myVote, 1);
+    expect(tracks.firstWhere((track) => track.id == 'held').score, 3);
+    expect(tracks.firstWhere((track) => track.id == 'next').myVote, 0);
+    expect(tracks.firstWhere((track) => track.id == 'next').score, 1);
 
     when(
       () => repo.getRooms(kind: any(named: 'kind')),
