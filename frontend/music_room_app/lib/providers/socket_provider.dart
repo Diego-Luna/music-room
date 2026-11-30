@@ -211,14 +211,17 @@ class SocketProvider extends ChangeNotifier {
     _socket.on('friend:request:new', (_) {
       _handleIncomingEvent(() {
         _notificationsProvider.fetchNotifications();
-        _showNotificationSnackBar('New friend request received!', routeFriends);
+        _showNotificationSnackBar(
+          'New friend request received!',
+          openRequests: true,
+        );
       });
     });
     _socket.on('friend:request:accepted', (_) {
       _handleIncomingEvent(() {
         _notificationsProvider.fetchNotifications();
         _friendsProvider.fetchFriendsData();
-        _showNotificationSnackBar('Friend request accepted!', routeFriends);
+        _showNotificationSnackBar('Friend request accepted!');
       });
     });
     _socket.on('friend:request:declined', (_) {
@@ -248,7 +251,7 @@ class SocketProvider extends ChangeNotifier {
         }
         _showNotificationSnackBar(
           'New room invitation received$roomSuffix!',
-          routeFriends,
+          openRequests: true,
         );
       });
     });
@@ -574,14 +577,16 @@ class SocketProvider extends ChangeNotifier {
   }
 
   // * Helper to show in-app notification snackbars globally
-  void _showNotificationSnackBar(String message, String routePath) {
+  void _showNotificationSnackBar(String message, {bool openRequests = false}) {
     final context = rootScaffoldMessengerKey.currentContext;
-    if (context == null) return;
+    final messenger = rootScaffoldMessengerKey.currentState;
+    if (context == null || messenger == null) return;
 
     final theme = Theme.of(context);
 
-    rootScaffoldMessengerKey.currentState?.hideCurrentSnackBar();
-    rootScaffoldMessengerKey.currentState?.showSnackBar(
+    // Drop any snackbar still on screen or waiting, so a new one replaces it.
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(
           message,
@@ -592,15 +597,19 @@ class SocketProvider extends ChangeNotifier {
         ),
         backgroundColor: theme.colorScheme.secondaryContainer,
         duration: const Duration(seconds: 4),
+        persist: false,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        action: SnackBarAction(
-          textColor: theme.colorScheme.primary,
-          label: 'View',
-          onPressed: () {
-            AppRouter.router.push(routePath);
-          },
-        ),
+        action: openRequests
+            ? SnackBarAction(
+                textColor: theme.colorScheme.primary,
+                label: 'View',
+                onPressed: () {
+                  _friendsProvider.setView(FriendsView.requests);
+                  AppRouter.router.go(routeFriends);
+                },
+              )
+            : null,
       ),
     );
   }

@@ -393,6 +393,7 @@ void main() {
 
         expect(find.byType(SnackBar), findsOneWidget);
         expect(find.text('New friend request received!'), findsOneWidget);
+        expect(find.text('View'), findsOneWidget);
       },
     );
 
@@ -444,6 +445,7 @@ void main() {
 
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.text('Friend request accepted!'), findsOneWidget);
+      expect(find.text('View'), findsNothing);
     });
 
     testWidgets(
