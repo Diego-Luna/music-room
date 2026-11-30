@@ -229,9 +229,7 @@ export class AuthService {
       },
     });
     if (alreadyLinked) {
-      throw new ConflictException(
-        'This social account is already linked to another user',
-      );
+      throw new ConflictException('This social account is already linked');
     }
 
     const sameProviderForUser = await this.prisma.socialAccount.findUnique({
@@ -240,9 +238,7 @@ export class AuthService {
       },
     });
     if (sameProviderForUser) {
-      throw new ConflictException(
-        `A ${dto.provider} account is already linked to your profile`,
-      );
+      throw new ConflictException('This social account is already linked');
     }
 
     await this.prisma.socialAccount.create({
