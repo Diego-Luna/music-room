@@ -5,7 +5,7 @@
 .PHONY: help install install-backend install-frontend \
 	build build-backend build-frontend docker-build \
 	test test-backend test-frontend \
-	dev up run down logs logs-backend logs-frontend loadtest measure clean
+	dev up run down logs logs-backend logs-frontend seed seed-invitees loadtest measure clean
 
 BACKEND  = backend
 FRONTEND = frontend/music_room_app
@@ -23,6 +23,7 @@ help:
 	@echo "  make up / run       Start the full docker stack (infra + backend + frontend)"
 	@echo "  make down           Stop the full docker stack"
 	@echo "  make logs           Follow docker logs (backend + frontend)"
+	@echo "  make seed           Reset and seed the database with demo accounts"
 	@echo "  make loadtest       Run the k6 load tests (V.7)"
 	@echo "  make clean          Remove build artifacts and dependencies"
 
@@ -78,6 +79,13 @@ logs-backend:
 
 logs-frontend:
 	$(COMPOSE) logs -f frontend
+
+# ─── Database seed ────────────────────────────────────────────────────────────
+seed:
+	$(MAKE) -C $(BACKEND) db-seed
+
+seed-invitees:
+	$(MAKE) -C $(BACKEND) db-seed-invitees
 
 # ─── Load tests (V.7) ─────────────────────────────────────────────────────────
 loadtest:
