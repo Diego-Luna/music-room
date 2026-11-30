@@ -16,9 +16,9 @@ import 'package:music_room_app/widgets/primary_button.dart';
 const String membersSheetLeftResult = 'left';
 
 // * V.2.3 member management surface, shared by PlaylistDetail & EventDetail.
-// * Owner can promote/demote and remove; admins can remove members; every
-// * non-owner can leave. Permissions mirror the backend guard so we don't
-// * offer actions that would 403.
+// * Owner can promote/demote and remove; admins can remove members; a
+// * member who accepted an invitation can leave. There is no free Join:
+// * a public room is used without becoming a member.
 class RoomMembersSheet extends StatefulWidget {
   final Room room;
 
@@ -108,15 +108,6 @@ class _RoomMembersSheetState extends State<RoomMembersSheet> {
     }
   }
 
-  Future<void> _join() async {
-    try {
-      await _provider.join(widget.room.id);
-      _snack('You joined "${widget.room.name}"');
-    } catch (_) {
-      _snack(_provider.error ?? 'Could not join room', error: true);
-    }
-  }
-
   Future<void> _leave() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -194,7 +185,7 @@ class _RoomMembersSheetState extends State<RoomMembersSheet> {
                   ),
                   const SizedBox(height: AppDimens.md),
                   Expanded(child: _buildBody(theme, scrollController)),
-                  ..._buildFooter(theme),
+                  ..._buildFooter(),
                 ],
               );
             },
@@ -204,29 +195,13 @@ class _RoomMembersSheetState extends State<RoomMembersSheet> {
     );
   }
 
-  // Membership CTA: don't decide while the list is still loading (myRole would
-  // wrongly read as null). Owner is always a member → never Join/Leave.
-  List<Widget> _buildFooter(ThemeData theme) {
+  // A member who accepted an invitation can leave. The owner cannot.
+  // Visitors of a public room are not members and get no button.
+  List<Widget> _buildFooter() {
     if (_provider.isLoading) return const [];
     final role = _myRole();
 
-    if (role == null) {
-      if (!widget.room.isPublic) return const [];
-      return [
-        const SizedBox(height: AppDimens.sm),
-        PrimaryButton(
-          label: 'Join room',
-          leading: Icon(
-            Icons.group_add_rounded,
-            color: theme.colorScheme.primary,
-            size: AppDimens.iconMedium,
-          ),
-          onPressed: _join,
-        ),
-      ];
-    }
-
-    if (role != RoomMemberRole.owner) {
+    if (role != null && role != RoomMemberRole.owner) {
       return [
         const SizedBox(height: AppDimens.sm),
         PrimaryButton(

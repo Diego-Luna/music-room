@@ -66,9 +66,11 @@ export class RoomMembershipService {
             },
           });
 
-    if (room.visibility === 'PRIVATE' && room.ownerId !== userId && !pendingInvite) {
+    // Membership is the owner, or someone who accepted an invitation.
+    // A public room can be used without becoming a member.
+    if (room.ownerId !== userId && !pendingInvite) {
       throw new ForbiddenException(
-        'This room is private; you need an invitation',
+        'You need an invitation to become a member of this room',
       );
     }
 

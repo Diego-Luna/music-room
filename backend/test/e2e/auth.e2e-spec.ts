@@ -1166,7 +1166,7 @@ describe('Auth (e2e)', () => {
       expect(res.statusCode).toBe(403);
     });
 
-    it('POST /rooms/:id/join lets a user join a PUBLIC room and shows up in members', async () => {
+    it('POST /rooms/:id/join rejects a PUBLIC room without an invitation', async () => {
       const { accessToken: ownerToken } = await register('join-o@example.com');
       const created = await app.inject({
         method: 'POST',
@@ -1182,7 +1182,7 @@ describe('Auth (e2e)', () => {
         url: `/rooms/${room.id}/join`,
         headers: { authorization: `Bearer ${joiner}` },
       });
-      expect(join.statusCode).toBe(200);
+      expect(join.statusCode).toBe(403);
 
       const members = await app.inject({
         method: 'GET',
@@ -1190,7 +1190,7 @@ describe('Auth (e2e)', () => {
         headers: { authorization: `Bearer ${ownerToken}` },
       });
       const list = JSON.parse(members.payload);
-      expect(list.length).toBe(2);
+      expect(list.length).toBe(1);
     });
 
     it('PRIVATE room: invite → join flow', async () => {

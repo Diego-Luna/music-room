@@ -59,7 +59,7 @@ async function seedUsers(passwordHash: string) {
 }
 
 // * Create VOTE room and add initial tracks/votes
-async function seedVoteRoom(ownerId: string, f1Id: string, f2Id: string, diegoId: string) {
+async function seedVoteRoom(ownerId: string, f1Id: string, f2Id: string) {
 	const voteRoom = await prisma.room.create({
 		data: {
 			name: 'Chill House Lounge',
@@ -70,13 +70,8 @@ async function seedVoteRoom(ownerId: string, f1Id: string, f2Id: string, diegoId
 		},
 	});
 
-	await prisma.roomMember.createMany({
-		data: [
-			{ roomId: voteRoom.id, userId: ownerId, role: 'OWNER' },
-			{ roomId: voteRoom.id, userId: f1Id, role: 'MEMBER' },
-			{ roomId: voteRoom.id, userId: f2Id, role: 'MEMBER' },
-			{ roomId: voteRoom.id, userId: diegoId, role: 'ADMIN' },
-		],
+	await prisma.roomMember.create({
+		data: { roomId: voteRoom.id, userId: ownerId, role: 'OWNER' },
 	});
 
 	const t1 = await prisma.track.create({
@@ -133,7 +128,7 @@ async function seedVoteRoom(ownerId: string, f1Id: string, f2Id: string, diegoId
 }
 
 // * Create PLAYLIST room and add tracks with position
-async function seedPlaylistRoom(ownerId: string, f1Id: string, diegoId: string) {
+async function seedPlaylistRoom(ownerId: string, f1Id: string) {
 	const playlistRoom = await prisma.room.create({
 		data: {
 			name: 'Summer Vibes 2026',
@@ -144,12 +139,8 @@ async function seedPlaylistRoom(ownerId: string, f1Id: string, diegoId: string) 
 		},
 	});
 
-	await prisma.roomMember.createMany({
-		data: [
-			{ roomId: playlistRoom.id, userId: ownerId, role: 'OWNER' },
-			{ roomId: playlistRoom.id, userId: f1Id, role: 'MEMBER' },
-			{ roomId: playlistRoom.id, userId: diegoId, role: 'ADMIN' },
-		],
+	await prisma.roomMember.create({
+		data: { roomId: playlistRoom.id, userId: ownerId, role: 'OWNER' },
 	});
 
 	await prisma.track.createMany({
@@ -201,10 +192,10 @@ async function main() {
 	await clearData();
 
 	const passwordHash = await bcrypt.hash('password123', 12);
-	const { demoUser, friend1, friend2, diegoUser } = await seedUsers(passwordHash);
+	const { demoUser, friend1, friend2 } = await seedUsers(passwordHash);
 
-	await seedVoteRoom(demoUser.id, friend1.id, friend2.id, diegoUser.id);
-	await seedPlaylistRoom(demoUser.id, friend1.id, diegoUser.id);
+	await seedVoteRoom(demoUser.id, friend1.id, friend2.id);
+	await seedPlaylistRoom(demoUser.id, friend1.id);
 
 	console.log('[seed] OK — demo@musicroom.local / password123');
 }

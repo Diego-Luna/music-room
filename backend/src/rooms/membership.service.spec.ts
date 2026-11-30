@@ -73,20 +73,15 @@ describe('RoomMembershipService', () => {
   });
 
   describe('join', () => {
-    it('lets a user join a PUBLIC room as MEMBER', async () => {
+    it('rejects joining a PUBLIC room without an invitation', async () => {
       prisma.room.findUnique.mockResolvedValue(publicRoom);
       prisma.roomMember.findUnique.mockResolvedValue(null);
-      prisma.roomMember.create.mockResolvedValue({
-        roomId: 'room-1',
-        userId: 'newcomer',
-        role: 'MEMBER',
-      });
+      prisma.roomInvitation.findFirst.mockResolvedValue(null);
 
-      await service.join('room-1', 'newcomer');
-
-      expect(prisma.roomMember.create).toHaveBeenCalledWith({
-        data: { roomId: 'room-1', userId: 'newcomer', role: 'MEMBER' },
-      });
+      await expect(service.join('room-1', 'newcomer')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(prisma.roomMember.create).not.toHaveBeenCalled();
     });
 
     it('rejects joining a PRIVATE room without a pending invitation', async () => {
@@ -327,9 +322,14 @@ describe('RoomMembershipService', () => {
   });
 
   describe('realtime broadcasts', () => {
-    it('broadcasts member:joined on PUBLIC join', async () => {
+    it('broadcasts member:joined when an invitation is accepted', async () => {
       prisma.room.findUnique.mockResolvedValue(publicRoom);
       prisma.roomMember.findUnique.mockResolvedValue(null);
+      prisma.roomInvitation.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        status: 'PENDING',
+        expiresAt: new Date(Date.now() + 60_000),
+      });
       prisma.roomMember.create.mockResolvedValue({ role: 'MEMBER' });
 
       await service.join('room-1', 'newbie');

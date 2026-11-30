@@ -10,7 +10,7 @@ Pas de Stripe — c’est une démo école. Le switch est `PUT /subscription/me`
 |---|---|---|
 | Vote rooms | oui | oui |
 | Délégation | oui | oui |
-| Rejoindre une playlist | oui | oui |
+| Ouvrir et agir sur une playlist publique | oui | oui |
 | **Éditer** tracks (add / move / remove) | selon la licence de la playlist | selon la licence de la playlist |
 | **Créer / héberger** une playlist | non | oui |
 | Quota de rooms possédées | 3 | illimité |

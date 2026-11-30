@@ -92,9 +92,8 @@ class MembersProvider extends ChangeNotifier {
     }
   }
 
-  // * Current user joins a PUBLIC room (direct membership; the backend rejects
-  //   private rooms without an invitation). Reloads the member list on success
-  //   so the caller reflects the new membership.
+  // * Becomes a member. The backend accepts this only with a pending
+  //   invitation (accepting one calls it). A public room needs no membership.
   Future<void> join(String roomId) async {
     try {
       await _rooms.joinRoom(roomId);
