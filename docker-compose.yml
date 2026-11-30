@@ -48,6 +48,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    image: musicroom-backend:latest
     container_name: musicroom-backend
     env_file:
       - ./backend/.env
@@ -76,6 +77,26 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend/music_room_app
+      dockerfile: Dockerfile
+      args:
+        BACKEND_API_URL: ${BACKEND_API_URL:-http://localhost:3000}
+    image: musicroom-frontend:latest
+    container_name: musicroom-frontend
+    ports:
+      - '5173:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:80/']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   postgres-data:
