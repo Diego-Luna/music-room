@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # ─── Stage 1: build Flutter Web ───────────────────────────────────────────────
-FROM --platform=linux/amd64 instrumentisto/flutter:3.41 AS build
+FROM --platform=linux/amd64 docker.io/instrumentisto/flutter:3.41 AS build
 WORKDIR /app
 ARG BACKEND_API_URL=http://localhost:3000
 
@@ -12,7 +12,7 @@ COPY . .
 RUN flutter build web --release --dart-define=BACKEND_API_URL=${BACKEND_API_URL}
 
 # ─── Stage 2: runtime (Nginx) ─────────────────────────────────────────────────
-FROM nginx:alpine AS runtime
+FROM docker.io/library/nginx:alpine AS runtime
 COPY --from=build /app/build/web /usr/share/nginx/html
 EXPOSE 80
 
