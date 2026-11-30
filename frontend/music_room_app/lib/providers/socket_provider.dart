@@ -409,7 +409,7 @@ class SocketProvider extends ChangeNotifier {
           return;
         }
         final track = _trackFromJson(rawTrack);
-        _playerProvider.handlePlaybackPlayed(track);
+        _playerProvider.handlePlaybackPlayed(track, voteRoomId: roomId);
       });
     });
 
@@ -425,7 +425,9 @@ class SocketProvider extends ChangeNotifier {
           startedRaw == null ? null : DateTime.tryParse(startedRaw),
           pausedRaw == null ? null : DateTime.tryParse(pausedRaw),
         );
-        if (_currentRoomId != roomId) return;
+        final hearingThisRoom =
+            _currentRoomId == roomId || _playerProvider.voteRoomId == roomId;
+        if (!hearingThisRoom) return;
         if (pausedRaw != null) {
           _playerProvider.pause();
         } else {

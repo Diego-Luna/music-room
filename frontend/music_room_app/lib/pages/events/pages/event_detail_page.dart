@@ -408,6 +408,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
         track,
         position: position,
         autoplay: autoplay,
+        voteRoomId: event.id,
       );
     });
   }

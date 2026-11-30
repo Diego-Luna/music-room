@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:music_room_app/core/routing/route_names.dart';
 import 'package:music_room_app/core/theme/app_theme.dart';
 import 'package:music_room_app/models/track.dart';
+import 'package:music_room_app/providers/auth_provider.dart';
+import 'package:music_room_app/providers/events_provider.dart';
 import 'package:music_room_app/providers/player_provider.dart';
 
 /// Spotify-style bar shown while a track is loaded and the full player is closed.
@@ -26,23 +28,52 @@ class MiniPlayer extends StatelessWidget {
     if (track == null) return const SizedBox.shrink();
 
     final progress = (player.position.inMilliseconds / 30000).clamp(0.0, 1.0);
+    final roomId = player.voteRoomId;
 
     return _MiniPlayerBar(
       track: track,
       isPlaying: player.isPlaying,
       progress: progress,
-      onPrevious: player.skipBackward,
-      onNext: player.playNext,
-      onPlayPause: () {
-        if (player.isPlaying) {
-          player.pause();
-        } else {
-          player.resume();
+      onPrevious: roomId == null ? player.skipBackward : null,
+      onNext: roomId == null ? player.playNext : null,
+      onPlayPause: roomId == null
+          ? () {
+              if (player.isPlaying) {
+                player.pause();
+              } else {
+                player.resume();
+              }
+            }
+          : _sharedPlayPause(context, player, roomId),
+      onOpen: () {
+        final eventId = player.voteRoomId;
+        if (eventId != null) {
+          context.push(eventPath(eventId));
+          return;
         }
+        context.push(routePlayer);
       },
-      onOpen: () => context.push(routePlayer),
     );
   }
+}
+
+VoidCallback? _sharedPlayPause(
+  BuildContext context,
+  PlayerProvider player,
+  String roomId,
+) {
+  final events = context.watch<EventsProvider>();
+  final userId = context.watch<AuthProvider>().user?.id;
+  if (!events.controlsPlayback(userId, roomId)) return null;
+  return () async {
+    final pausing = events.roomById(roomId)?.playbackPausedAt == null;
+    await events.toggleRoomPlayback(roomId);
+    if (pausing) {
+      player.pause();
+    } else {
+      player.resume();
+    }
+  };
 }
 
 class _MiniPlayerBar extends StatelessWidget {
@@ -59,9 +90,9 @@ class _MiniPlayerBar extends StatelessWidget {
   final Track track;
   final bool isPlaying;
   final double progress;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-  final VoidCallback onPlayPause;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+  final VoidCallback? onPlayPause;
   final VoidCallback onOpen;
 
   @override
@@ -130,12 +161,13 @@ class _MiniPlayerBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  _Control(
-                    key: const Key('mini_player_previous'),
-                    tooltip: 'Previous',
-                    icon: Icons.keyboard_arrow_left_rounded,
-                    onPressed: onPrevious,
-                  ),
+                  if (onPrevious != null)
+                    _Control(
+                      key: const Key('mini_player_previous'),
+                      tooltip: 'Previous',
+                      icon: Icons.keyboard_arrow_left_rounded,
+                      onPressed: onPrevious,
+                    ),
                   _Control(
                     key: const Key('mini_player_play'),
                     tooltip: isPlaying ? 'Pause' : 'Play',
@@ -144,12 +176,13 @@ class _MiniPlayerBar extends StatelessWidget {
                         : Icons.play_arrow_rounded,
                     onPressed: onPlayPause,
                   ),
-                  _Control(
-                    key: const Key('mini_player_next'),
-                    tooltip: 'Next',
-                    icon: Icons.keyboard_arrow_right_rounded,
-                    onPressed: onNext,
-                  ),
+                  if (onNext != null)
+                    _Control(
+                      key: const Key('mini_player_next'),
+                      tooltip: 'Next',
+                      icon: Icons.keyboard_arrow_right_rounded,
+                      onPressed: onNext,
+                    ),
                   const SizedBox(width: AppDimens.xs),
                 ],
               ),

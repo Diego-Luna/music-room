@@ -12,11 +12,14 @@ import 'package:music_room_app/core/theme/app_theme.dart';
 import 'package:music_room_app/models/track.dart';
 import 'package:music_room_app/models/user.dart';
 import 'package:music_room_app/providers/auth_provider.dart';
+import 'package:music_room_app/providers/events_provider.dart';
 import 'package:music_room_app/providers/player_provider.dart';
 import 'package:music_room_app/providers/rooms_provider.dart';
 import 'package:music_room_app/widgets/mini_player.dart';
 
 class MockAuthProvider extends Mock implements AuthProvider {}
+
+class MockEventsProvider extends Mock implements EventsProvider {}
 
 class MockRoomsProvider extends Mock implements RoomsProvider {}
 
@@ -61,6 +64,8 @@ void main() {
 
   late PlayerProvider player;
   late FakeAudioPlayerService audio;
+  late MockAuthProvider auth;
+  late MockEventsProvider events;
 
   final first = Track(
     id: 't-1',
@@ -81,7 +86,8 @@ void main() {
 
   setUp(() {
     audio = FakeAudioPlayerService();
-    final auth = MockAuthProvider();
+    auth = MockAuthProvider();
+    events = MockEventsProvider();
     final rooms = MockRoomsProvider();
     when(
       () => auth.user,
@@ -109,12 +115,21 @@ void main() {
           path: routePlayer,
           builder: (_, _) => const Scaffold(body: Text('Full player')),
         ),
+        GoRoute(
+          path: '/events/:eventId',
+          builder: (_, state) =>
+              Text('Event ${state.pathParameters['eventId']}'),
+        ),
       ],
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      ChangeNotifierProvider<PlayerProvider>.value(
-        value: player,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<PlayerProvider>.value(value: player),
+          ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider<EventsProvider>.value(value: events),
+        ],
         child: MaterialApp.router(
           theme: AppTheme.lightTheme,
           routerConfig: router,
@@ -162,6 +177,20 @@ void main() {
     await tester.tap(find.byKey(const Key('mini_player_open')));
     await tester.pumpAndSettle();
     expect(find.text('Full player'), findsOneWidget);
+  });
+
+  testWidgets('opens the event when the bar is following one', (tester) async {
+    await pumpBar(tester);
+    when(() => events.controlsPlayback(any(), any())).thenReturn(false);
+    player.playTrack(first, voteRoomId: 'event-1');
+    await tester.pump();
+
+    expect(find.byKey(const Key('mini_player_previous')), findsNothing);
+    expect(find.byKey(const Key('mini_player_next')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('mini_player_open')));
+    await tester.pumpAndSettle();
+    expect(find.text('Event event-1'), findsOneWidget);
   });
 
   testWidgets('left arrow restarts after 3s and skips back before that', (

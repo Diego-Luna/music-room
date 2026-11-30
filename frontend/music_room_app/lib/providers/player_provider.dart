@@ -73,6 +73,12 @@ class PlayerProvider extends ChangeNotifier {
         notifyListeners();
       }),
       _audio.completedStream.listen((_) {
+        if (_voteRoomId != null) {
+          _playbackCompleted = true;
+          _isPlaying = false;
+          notifyListeners();
+          return;
+        }
         if (_repeat == PlaybackRepeat.one && _currentTrack != null) {
           _loadAndPlay(_currentTrack!);
           return;
@@ -177,6 +183,7 @@ class PlayerProvider extends ChangeNotifier {
   static const Duration previousSkipThreshold = Duration(seconds: 3);
 
   void skipBackward() {
+    if (_voteRoomId != null) return;
     if (_position < previousSkipThreshold && hasPrevious) {
       playPrevious();
       return;
@@ -207,6 +214,7 @@ class PlayerProvider extends ChangeNotifier {
 
   // Advance/rewind within the current queue (no-op at the bounds).
   void playNext() {
+    if (_voteRoomId != null) return;
     if (_shuffle) {
       if (_shuffleCursor < _shuffleOrder.length - 1) {
         _shuffleCursor++;
@@ -232,6 +240,7 @@ class PlayerProvider extends ChangeNotifier {
   }
 
   void playPrevious() {
+    if (_voteRoomId != null) return;
     if (_shuffle) {
       if (_shuffleCursor <= 0) return;
       _shuffleCursor--;
@@ -550,7 +559,9 @@ class PlayerProvider extends ChangeNotifier {
     Track track, {
     Duration position = Duration.zero,
     bool autoplay = true,
+    String? voteRoomId,
   }) {
+    _voteRoomId = voteRoomId;
     _currentTrack = track;
     _isPlaying = autoplay;
     _error = null;

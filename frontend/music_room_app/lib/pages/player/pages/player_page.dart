@@ -5,6 +5,8 @@ import 'package:music_room_app/core/animations/fade_animation.dart';
 import 'package:music_room_app/core/animations/neumorphic_interactive_container.dart';
 import 'package:music_room_app/pages/player/widgets/audio_visualizer.dart';
 import 'package:music_room_app/pages/player/widgets/player_progress_bar.dart';
+import 'package:music_room_app/providers/auth_provider.dart';
+import 'package:music_room_app/providers/events_provider.dart';
 import 'package:music_room_app/providers/player_provider.dart';
 import 'package:music_room_app/core/routing/route_names.dart';
 import 'package:music_room_app/core/routing/safe_navigation.dart';
@@ -73,6 +75,21 @@ class _PlayerPageState extends State<PlayerPage> {
     PlayerProvider playerProvider,
     Track track,
   ) {
+    final roomId = playerProvider.voteRoomId;
+    if (roomId != null) {
+      final events = context.read<EventsProvider>();
+      final userId = context.read<AuthProvider>().user?.id;
+      if (!events.controlsPlayback(userId, roomId)) return;
+      final pausing = events.roomById(roomId)?.playbackPausedAt == null;
+      events.toggleRoomPlayback(roomId).then((_) {
+        if (pausing) {
+          playerProvider.pause();
+        } else {
+          playerProvider.resume();
+        }
+      });
+      return;
+    }
     if (playerProvider.isPlaying) {
       playerProvider.pause();
     } else {
@@ -141,12 +158,13 @@ class _PlayerHeader extends StatelessWidget {
 
 class _PlaybackControls extends StatelessWidget {
   final bool isPlaying;
+  final bool sharedRoom;
   final bool hasPrevious;
   final bool hasNext;
   final bool shuffleEnabled;
   final PlaybackRepeat repeatMode;
   final VoidCallback onPrevious;
-  final VoidCallback onPlayPause;
+  final VoidCallback? onPlayPause;
   final VoidCallback onNext;
   final VoidCallback onShuffle;
   final VoidCallback onCycleRepeat;
@@ -154,6 +172,7 @@ class _PlaybackControls extends StatelessWidget {
 
   const _PlaybackControls({
     required this.isPlaying,
+    required this.sharedRoom,
     required this.hasPrevious,
     required this.hasNext,
     required this.shuffleEnabled,
@@ -181,19 +200,21 @@ class _PlaybackControls extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _ModeButton(
-            tooltip: shuffleEnabled ? 'Shuffle on' : 'Shuffle off',
-            icon: Icons.shuffle_rounded,
-            active: shuffleEnabled,
-            onTap: onShuffle,
-          ),
-          _SkipButton(
-            tooltip: 'Previous',
-            icon: Icons.skip_previous_rounded,
-            size: skipSize,
-            enabled: hasPrevious,
-            onTap: onPrevious,
-          ),
+          if (!sharedRoom)
+            _ModeButton(
+              tooltip: shuffleEnabled ? 'Shuffle on' : 'Shuffle off',
+              icon: Icons.shuffle_rounded,
+              active: shuffleEnabled,
+              onTap: onShuffle,
+            ),
+          if (!sharedRoom)
+            _SkipButton(
+              tooltip: 'Previous',
+              icon: Icons.skip_previous_rounded,
+              size: skipSize,
+              enabled: hasPrevious,
+              onTap: onPrevious,
+            ),
           NeumorphicInteractiveContainer(
             onTap: onPlayPause,
             margin: const EdgeInsets.symmetric(horizontal: AppDimens.xs),
@@ -202,26 +223,30 @@ class _PlaybackControls extends StatelessWidget {
             child: Icon(
               isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
               size: playIconSize,
-              color: theme.colorScheme.primary,
+              color: onPlayPause == null
+                  ? theme.disabledColor
+                  : theme.colorScheme.primary,
             ),
           ),
-          _SkipButton(
-            tooltip: 'Next',
-            icon: Icons.skip_next_rounded,
-            size: skipSize,
-            enabled: hasNext,
-            onTap: onNext,
-          ),
-          _ModeButton(
-            tooltip: switch (repeatMode) {
-              PlaybackRepeat.off => 'Repeat off',
-              PlaybackRepeat.all => 'Repeat all',
-              PlaybackRepeat.one => 'Repeat one',
-            },
-            icon: repeatIcon,
-            active: repeatMode != PlaybackRepeat.off,
-            onTap: onCycleRepeat,
-          ),
+          if (!sharedRoom)
+            _SkipButton(
+              tooltip: 'Next',
+              icon: Icons.skip_next_rounded,
+              size: skipSize,
+              enabled: hasNext,
+              onTap: onNext,
+            ),
+          if (!sharedRoom)
+            _ModeButton(
+              tooltip: switch (repeatMode) {
+                PlaybackRepeat.off => 'Repeat off',
+                PlaybackRepeat.all => 'Repeat all',
+                PlaybackRepeat.one => 'Repeat one',
+              },
+              icon: repeatIcon,
+              active: repeatMode != PlaybackRepeat.off,
+              onTap: onCycleRepeat,
+            ),
         ],
       ),
     );
@@ -429,6 +454,14 @@ class _PlayerBottomSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final roomId = playerProvider.voteRoomId;
+    final shared = roomId != null;
+    final canControl =
+        shared &&
+        context.watch<EventsProvider>().controlsPlayback(
+          context.watch<AuthProvider>().user?.id,
+          roomId,
+        );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppDimens.xl),
       child: Column(
@@ -438,12 +471,13 @@ class _PlayerBottomSection extends StatelessWidget {
           SizedBox(height: isCompactHeight ? AppDimens.md : AppDimens.xl),
           _PlaybackControls(
             isPlaying: playerProvider.isPlaying,
-            hasPrevious: true,
-            hasNext: true,
+            sharedRoom: shared,
+            hasPrevious: !shared,
+            hasNext: !shared,
             shuffleEnabled: playerProvider.shuffleEnabled,
             repeatMode: playerProvider.repeatMode,
             onPrevious: playerProvider.skipBackward,
-            onPlayPause: onPlayPause,
+            onPlayPause: !shared || canControl ? onPlayPause : null,
             onNext: playerProvider.playNext,
             onShuffle: playerProvider.toggleShuffle,
             onCycleRepeat: playerProvider.cycleRepeat,

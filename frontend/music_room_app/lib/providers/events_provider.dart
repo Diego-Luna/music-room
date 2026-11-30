@@ -317,6 +317,33 @@ class EventsProvider extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
+  Room? roomById(String roomId) {
+    for (final room in _events) {
+      if (room.id == roomId) return room;
+    }
+    final selected = _selectedEvent;
+    if (selected?.id == roomId) return selected;
+    return null;
+  }
+
+  bool controlsPlayback(String? userId, String roomId) {
+    final room = roomById(roomId);
+    if (room == null || userId == null) return false;
+    return room.ownerId == userId ||
+        room.myRole == 'ADMIN' ||
+        room.myRole == 'OWNER';
+  }
+
+  Future<void> toggleRoomPlayback(String roomId) async {
+    final room = roomById(roomId);
+    if (room == null) return;
+    if (room.playbackPausedAt == null) {
+      await pausePlayback(roomId);
+    } else {
+      await resumePlayback(roomId);
+    }
+  }
+
   Future<void> pausePlayback(String roomId) async {
     final updated = await _repository.pauseRoomPlayback(roomId);
     applyPlayback(
