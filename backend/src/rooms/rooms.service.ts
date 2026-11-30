@@ -51,7 +51,7 @@ export class RoomsService {
       await tx.roomMember.create({
         data: { roomId: room.id, userId, role: 'OWNER' },
       });
-      return { ...room, myRole: 'OWNER' as const };
+      return { ...room, myRole: 'OWNER' as const, canEdit: true };
     });
   }
 
@@ -70,7 +70,7 @@ export class RoomsService {
         throw new NotFoundException('Room not found');
       }
     }
-    return room;
+    return { ...room, canEdit: await this.callerCanEdit(room, userId) };
   }
 
   async list(userId: string) {
@@ -91,12 +91,22 @@ export class RoomsService {
         },
       },
     });
+    const invitedRoomIds = await this.invitedRoomIds(
+      userId,
+      rooms
+        .filter(
+          (room) =>
+            room.editAccess === 'INVITED_ONLY' && room.ownerId !== userId,
+        )
+        .map((room) => room.id),
+    );
     return rooms.map((room) => {
       const { members, ...rest } = room;
       const membership = members?.[0]?.role ?? null;
       return {
         ...rest,
         myRole: membership ?? (room.ownerId === userId ? 'OWNER' : null),
+        canEdit: this.canEditRoom(room, userId, invitedRoomIds.has(room.id)),
       };
     });
   }
@@ -172,6 +182,49 @@ export class RoomsService {
     for (const userId of toEvict) {
       this.realtime?.emitToUser(userId, 'room:kicked', { roomId, roomName });
     }
+  }
+
+  // Same rule as PlaylistService.requireEditor: EVERYONE may edit, and
+  // INVITED_ONLY stays with the owner plus a live invitation. Membership
+  // alone (a public join) does not grant it.
+  private canEditRoom(
+    room: { id: string; ownerId: string; editAccess: string },
+    userId: string,
+    invited: boolean,
+  ): boolean {
+    if (room.editAccess !== 'INVITED_ONLY') return true;
+    if (room.ownerId === userId) return true;
+    return invited;
+  }
+
+  private async callerCanEdit(
+    room: { id: string; ownerId: string; editAccess: string },
+    userId: string,
+  ): Promise<boolean> {
+    if (room.editAccess !== 'INVITED_ONLY' || room.ownerId === userId) {
+      return this.canEditRoom(room, userId, false);
+    }
+    const invited = await this.invitedRoomIds(userId, [room.id]);
+    return this.canEditRoom(room, userId, invited.has(room.id));
+  }
+
+  private async invitedRoomIds(
+    userId: string,
+    roomIds: string[],
+  ): Promise<Set<string>> {
+    if (roomIds.length === 0) return new Set();
+    const rows = await this.prisma.roomInvitation.findMany({
+      where: {
+        inviteeId: userId,
+        roomId: { in: roomIds },
+        OR: [
+          { status: 'ACCEPTED' },
+          { status: 'PENDING', expiresAt: { gt: new Date() } },
+        ],
+      },
+      select: { roomId: true },
+    });
+    return new Set(rows.map((row) => row.roomId));
   }
 
   async remove(roomId: string, userId: string) {

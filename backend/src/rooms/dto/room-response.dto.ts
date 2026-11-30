@@ -16,6 +16,11 @@ export class RoomDto {
       "Caller's role in this room: OWNER, ADMIN, MEMBER, or null when they only see it because it is public",
   })
   myRole!: string | null;
+  @ApiProperty({
+    description:
+      'True when this caller may edit the playlist. EVERYONE, or INVITED_ONLY and the caller is the owner or holds a live invitation. Membership alone is not enough.',
+  })
+  canEdit!: boolean;
   @ApiProperty({ example: 'EVERYONE', description: 'EVERYONE | INVITED_ONLY' })
   editAccess!: string;
   @ApiProperty({ example: 'EVERYONE', description: 'EVERYONE | INVITED_ONLY' })

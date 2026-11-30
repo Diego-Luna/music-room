@@ -36,6 +36,10 @@ class Room {
   final String? editAccess;
   final String? voteAccess;
 
+  // * Server mirror of PlaylistService.requireEditor. Null on old cached
+  // * rooms: INVITED_ONLY then falls back to the owner only.
+  final bool? canEdit;
+
   // * V.2.1 location licence — when all three are set, votes need lat/lng.
   final double? voteLocationLat;
   final double? voteLocationLng;
@@ -61,6 +65,7 @@ class Room {
     this.description,
     this.editAccess,
     this.voteAccess,
+    this.canEdit,
     this.voteLocationLat,
     this.voteLocationLng,
     this.voteLocationRadiusM,
@@ -86,13 +91,13 @@ class Room {
   bool joinedBy(String? userId) =>
       !ownedBy(userId) && (myRole == 'MEMBER' || myRole == 'ADMIN');
 
-  // * V.2.3 edit license, mirrored from the server: EVERYONE edits by
-  // * default; INVITED_ONLY keeps editing to the owner and members.
-  bool editableBy(String? userId) =>
-      editAccess != 'INVITED_ONLY' ||
-      ownedBy(userId) ||
-      myRole == 'MEMBER' ||
-      myRole == 'ADMIN';
+  // * V.2.3 edit license. EVERYONE edits. INVITED_ONLY follows canEdit,
+  // * which is the owner or a live invitation — not the member role.
+  bool editableBy(String? userId) {
+    if (editAccess != 'INVITED_ONLY') return true;
+    if (canEdit != null) return canEdit!;
+    return ownedBy(userId);
+  }
 
   factory Room.fromJson(Map<String, dynamic> json) {
     return Room(
@@ -106,6 +111,7 @@ class Room {
       description: json['description'] as String?,
       editAccess: json['editAccess'] as String?,
       voteAccess: json['voteAccess'] as String?,
+      canEdit: json['canEdit'] as bool?,
       voteLocationLat: (json['voteLocationLat'] as num?)?.toDouble(),
       voteLocationLng: (json['voteLocationLng'] as num?)?.toDouble(),
       voteLocationRadiusM: (json['voteLocationRadiusM'] as num?)?.toDouble(),
@@ -136,6 +142,7 @@ class Room {
     if (description != null) 'description': description,
     if (editAccess != null) 'editAccess': editAccess,
     if (voteAccess != null) 'voteAccess': voteAccess,
+    if (canEdit != null) 'canEdit': canEdit,
     if (voteLocationLat != null) 'voteLocationLat': voteLocationLat,
     if (voteLocationLng != null) 'voteLocationLng': voteLocationLng,
     if (voteLocationRadiusM != null) 'voteLocationRadiusM': voteLocationRadiusM,
@@ -155,6 +162,7 @@ class Room {
     String? description,
     String? editAccess,
     String? voteAccess,
+    Object? canEdit = _keep,
     double? voteLocationLat,
     double? voteLocationLng,
     double? voteLocationRadiusM,
@@ -174,6 +182,7 @@ class Room {
       description: description ?? this.description,
       editAccess: editAccess ?? this.editAccess,
       voteAccess: voteAccess ?? this.voteAccess,
+      canEdit: identical(canEdit, _keep) ? this.canEdit : canEdit as bool?,
       voteLocationLat: voteLocationLat ?? this.voteLocationLat,
       voteLocationLng: voteLocationLng ?? this.voteLocationLng,
       voteLocationRadiusM: voteLocationRadiusM ?? this.voteLocationRadiusM,

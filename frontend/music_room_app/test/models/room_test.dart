@@ -18,4 +18,35 @@ void main() {
     expect(room.ownerId, equals('owner-123'));
     expect(room.kind, equals(RoomKind.playlist));
   });
+
+  test('INVITED_ONLY edit follows canEdit, not the member role', () {
+    Room room({String? myRole, bool? canEdit}) => Room(
+      id: 'room-1',
+      name: 'Playlist',
+      ownerId: 'owner',
+      myRole: myRole,
+      kind: RoomKind.playlist,
+      editAccess: 'INVITED_ONLY',
+      canEdit: canEdit,
+    );
+
+    expect(
+      room(myRole: 'MEMBER', canEdit: false).editableBy('member'),
+      isFalse,
+    );
+    expect(room(canEdit: true).editableBy('invitee'), isTrue);
+    expect(room(myRole: 'MEMBER').editableBy('member'), isFalse);
+    expect(room().editableBy('owner'), isTrue);
+  });
+
+  test('EVERYONE can edit without canEdit', () {
+    final room = Room(
+      id: 'room-1',
+      name: 'Playlist',
+      ownerId: 'owner',
+      kind: RoomKind.playlist,
+      editAccess: 'EVERYONE',
+    );
+    expect(room.editableBy('stranger'), isTrue);
+  });
 }

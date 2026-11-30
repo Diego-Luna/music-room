@@ -270,6 +270,42 @@ describe('RoomsService', () => {
       ]);
       expect(rooms[0]).not.toHaveProperty('members');
     });
+
+    it('canEdit follows the invitation, not the member role', async () => {
+      prisma.room.findMany.mockResolvedValue([
+        {
+          ...roomRow,
+          id: 'open',
+          kind: 'PLAYLIST',
+          editAccess: 'EVERYONE',
+          ownerId: 'user-2',
+          members: [{ role: 'MEMBER' }],
+        },
+        {
+          ...roomRow,
+          id: 'closed-member',
+          kind: 'PLAYLIST',
+          editAccess: 'INVITED_ONLY',
+          ownerId: 'user-2',
+          members: [{ role: 'MEMBER' }],
+        },
+        {
+          ...roomRow,
+          id: 'closed-invited',
+          kind: 'PLAYLIST',
+          editAccess: 'INVITED_ONLY',
+          ownerId: 'user-2',
+          members: [],
+        },
+      ]);
+      prisma.roomInvitation.findMany.mockResolvedValue([
+        { roomId: 'closed-invited' },
+      ]);
+
+      const rooms = await service.list('user-1');
+
+      expect(rooms.map((room) => room.canEdit)).toEqual([true, false, true]);
+    });
   });
 
   describe('update', () => {
