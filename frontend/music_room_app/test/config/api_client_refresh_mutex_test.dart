@@ -215,6 +215,24 @@ void main() {
     );
 
     test(
+      'a 401 that survives the refresh is returned once, without looping',
+      () async {
+        adapter.retryStatusCode = 401;
+
+        await expectLater(
+          client.post('/auth/link-social'),
+          throwsA(isA<DioException>()),
+        );
+
+        expect(adapter.refreshCallCount, equals(1));
+        expect(
+          adapter.pathsRequested.where((p) => p == '/auth/link-social').length,
+          equals(2),
+        );
+      },
+    );
+
+    test(
       'refresh endpoint call itself does not trigger 401 interceptor loop',
       () async {
         adapter.failRefresh = true;

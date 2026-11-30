@@ -85,27 +85,22 @@ class ApiClient {
               err.requestOptions.path == ApiConfig.refresh ||
               err.requestOptions.path.endsWith(ApiConfig.refresh) ||
               err.requestOptions.extra['isRefresh'] == true;
+          final alreadyRetried =
+              err.requestOptions.extra['retriedAfterRefresh'] == true;
 
-          if (err.response?.statusCode == 401 && !isRefresh) {
+          // A 401 after one refresh is the request itself failing (an invalid
+          // Google token, for example). Refreshing again cannot help and
+          // would loop until the auth rate limit.
+          if (err.response?.statusCode == 401 &&
+              !isRefresh &&
+              !alreadyRetried) {
             if (_refreshCompleter != null) {
               final inFlight = _refreshCompleter!;
               final success = await inFlight.future;
               if (success) {
-                final token = await _tokenStorage.accessToken;
-                if (token != null) {
-                  err.requestOptions.headers['Authorization'] = 'Bearer $token';
-                }
-                try {
-                  final response = await _dio.fetch(err.requestOptions);
-                  return handler.resolve(response);
-                } on DioException catch (retryErr) {
-                  return handler.next(retryErr);
-                } catch (_) {
-                  return handler.next(err);
-                }
-              } else {
-                return handler.next(err);
+                return _retryWithFreshToken(err, handler);
               }
+              return handler.next(err);
             }
 
             final completer = Completer<bool>();
@@ -115,24 +110,12 @@ class ApiClient {
               if (success) {
                 completer.complete(true);
                 _refreshCompleter = null;
-                final token = await _tokenStorage.accessToken;
-                if (token != null) {
-                  err.requestOptions.headers['Authorization'] = 'Bearer $token';
-                }
-                try {
-                  final response = await _dio.fetch(err.requestOptions);
-                  return handler.resolve(response);
-                } on DioException catch (retryErr) {
-                  return handler.next(retryErr);
-                } catch (_) {
-                  return handler.next(err);
-                }
-              } else {
-                completer.complete(false);
-                _refreshCompleter = null;
-                onUnauthorized?.call();
-                return handler.next(err);
+                return _retryWithFreshToken(err, handler);
               }
+              completer.complete(false);
+              _refreshCompleter = null;
+              onUnauthorized?.call();
+              return handler.next(err);
             } catch (e) {
               if (!completer.isCompleted) {
                 completer.complete(false);
@@ -145,6 +128,25 @@ class ApiClient {
         },
       ),
     );
+  }
+
+  Future<void> _retryWithFreshToken(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    err.requestOptions.extra['retriedAfterRefresh'] = true;
+    final token = await _tokenStorage.accessToken;
+    if (token != null) {
+      err.requestOptions.headers['Authorization'] = 'Bearer $token';
+    }
+    try {
+      final response = await _dio.fetch(err.requestOptions);
+      return handler.resolve(response);
+    } on DioException catch (retryErr) {
+      return handler.next(retryErr);
+    } catch (_) {
+      return handler.next(err);
+    }
   }
 
   Future<bool> _refreshToken() async {
