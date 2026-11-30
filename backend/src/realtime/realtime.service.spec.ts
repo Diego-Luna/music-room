@@ -29,9 +29,21 @@ describe('RealtimeService', () => {
     expect(emit).toHaveBeenCalledWith('invitation:new', { roomId: 'r1' });
   });
 
-  it('drops the emit and logs a warning when the server is not ready', () => {
+  it('drops the emit and logs a warning when the server is not ready', async () => {
     const fresh = new RealtimeService();
     expect(() => fresh.emitToRoom('r', 'e', {})).not.toThrow();
     expect(() => fresh.emitToUser('u', 'e', {})).not.toThrow();
+    await expect(fresh.disconnectUserFromRoom('u', 'r')).resolves.toBeUndefined();
+  });
+
+  it('removes the user sockets from the room channel', async () => {
+    const socketsLeave = vi.fn().mockResolvedValue(undefined);
+    const inRoom = vi.fn(() => ({ socketsLeave }));
+    service.setServer({ to, in: inRoom } as never);
+
+    await service.disconnectUserFromRoom('u1', 'room-1');
+
+    expect(inRoom).toHaveBeenCalledWith(userChannel('u1'));
+    expect(socketsLeave).toHaveBeenCalledWith(roomChannel('room-1'));
   });
 });

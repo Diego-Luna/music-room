@@ -20,6 +20,7 @@ describe('RoomsService', () => {
   let realtime: {
     emitToUser: ReturnType<typeof vi.fn>;
     emitToRoom: ReturnType<typeof vi.fn>;
+    disconnectUserFromRoom: ReturnType<typeof vi.fn>;
   };
   let subscription: {
     assertPremium: ReturnType<typeof vi.fn>;
@@ -68,7 +69,11 @@ describe('RoomsService', () => {
       },
       $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     };
-    realtime = { emitToUser: vi.fn(), emitToRoom: vi.fn() };
+    realtime = {
+      emitToUser: vi.fn(),
+      emitToRoom: vi.fn(),
+      disconnectUserFromRoom: vi.fn().mockResolvedValue(undefined),
+    };
     subscription = {
       assertPremium: vi.fn(),
       getMine: vi.fn().mockResolvedValue({ tier: 'PREMIUM' }),
@@ -396,6 +401,14 @@ describe('RoomsService', () => {
         'freerider-2',
         'room:kicked',
         expect.objectContaining({ roomId: 'room-1' }),
+      );
+      expect(realtime.disconnectUserFromRoom).toHaveBeenCalledWith(
+        'freerider-1',
+        'room-1',
+      );
+      expect(realtime.disconnectUserFromRoom).toHaveBeenCalledWith(
+        'freerider-2',
+        'room-1',
       );
     });
 

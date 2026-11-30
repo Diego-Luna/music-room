@@ -16,6 +16,7 @@ describe('RoomMembershipService', () => {
   let realtime: {
     emitToRoom: ReturnType<typeof vi.fn>;
     emitToUser: ReturnType<typeof vi.fn>;
+    disconnectUserFromRoom: ReturnType<typeof vi.fn>;
   };
 
   const publicRoom = {
@@ -54,7 +55,11 @@ describe('RoomMembershipService', () => {
       ),
     });
 
-    realtime = { emitToRoom: vi.fn(), emitToUser: vi.fn() };
+    realtime = {
+      emitToRoom: vi.fn(),
+      emitToUser: vi.fn(),
+      disconnectUserFromRoom: vi.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -378,6 +383,10 @@ describe('RoomMembershipService', () => {
       });
 
       await service.removeMember('room-1', 'owner-1', 'kicked');
+      expect(realtime.disconnectUserFromRoom).toHaveBeenCalledWith(
+        'kicked',
+        'room-1',
+      );
       expect(realtime.emitToUser).toHaveBeenCalledWith(
         'kicked',
         'room:kicked',

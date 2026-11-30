@@ -345,8 +345,9 @@ class SocketProvider extends ChangeNotifier {
         _playlistsProvider.fetchPlaylists();
         _eventsProvider.fetchEvents();
         _notificationsProvider.fetchNotifications();
-        if (roomId.isNotEmpty && _currentRoomId == roomId) {
-          _currentRoomId = null;
+        final wasInside = roomId.isNotEmpty && _currentRoomId == roomId;
+        if (roomId.isNotEmpty) leaveRoom(roomId);
+        if (wasInside) {
           final router = AppRouter.router;
           if (router.canPop()) router.pop();
         }

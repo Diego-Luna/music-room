@@ -311,6 +311,8 @@ void main() {
       when(() => playlists.fetchPlaylists()).thenAnswer((_) async {});
       when(() => events.fetchEvents()).thenAnswer((_) async {});
       when(() => notifications.fetchNotifications()).thenAnswer((_) async {});
+      when(() => socket.connected).thenReturn(true);
+      when(() => socket.emit(any(), any())).thenReturn(null);
 
       build();
       expect(socketListeners.containsKey('room:kicked'), isTrue);
@@ -324,6 +326,7 @@ void main() {
       verify(() => playlists.fetchPlaylists()).called(1);
       verify(() => events.fetchEvents()).called(1);
       verify(() => notifications.fetchNotifications()).called(1);
+      verify(() => socket.emit('room:leave', {'roomId': 'room_1'})).called(1);
     });
   });
 

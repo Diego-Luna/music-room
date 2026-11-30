@@ -249,6 +249,7 @@ export class RoomMembershipService {
     });
     // Kick is anonymous — neither the room broadcast nor the targeted
     // user's toast reveals the acting admin's identity (privacy).
+    await this.realtime?.disconnectUserFromRoom(targetUserId, roomId);
     this.emit(roomId, 'member:removed', {
       roomId,
       userId: targetUserId,

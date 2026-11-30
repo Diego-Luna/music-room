@@ -180,6 +180,7 @@ export class RoomsService {
       where: { roomId, userId: { in: toEvict } },
     });
     for (const userId of toEvict) {
+      await this.realtime?.disconnectUserFromRoom(userId, roomId);
       this.realtime?.emitToUser(userId, 'room:kicked', { roomId, roomName });
     }
   }

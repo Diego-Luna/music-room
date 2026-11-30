@@ -28,4 +28,18 @@ export class RealtimeService {
     }
     this.server.to(userChannel(userId)).emit(event, payload);
   }
+
+  // Drop a user from a room channel on every socket they hold. A kick or a
+  // room flipped to private must stop the live feed immediately: emitting
+  // room:kicked is not enough, the socket would stay joined and keep
+  // receiving votes and playlist edits.
+  async disconnectUserFromRoom(userId: string, roomId: string): Promise<void> {
+    if (!this.server) {
+      this.logger.warn('disconnectUserFromRoom dropped — gateway not ready');
+      return;
+    }
+    await this.server
+      .in(userChannel(userId))
+      .socketsLeave(roomChannel(roomId));
+  }
 }
