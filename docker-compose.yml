@@ -84,6 +84,8 @@ services:
       dockerfile: Dockerfile
       args:
         BACKEND_API_URL: ${BACKEND_API_URL:-http://localhost:3000}
+        GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:-${GOOGLE_CLIENT_ID:-}}
+        FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
     image: musicroom-frontend:latest
     container_name: musicroom-frontend
     ports:

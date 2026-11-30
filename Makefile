@@ -58,11 +58,12 @@ dev:
 	$(MAKE) -C $(BACKEND) dev
 
 docker-build:
-	$(COMPOSE) build backend frontend
+	@[ -f $(BACKEND)/.env ] || cp $(BACKEND)/.env.example $(BACKEND)/.env
+	$(COMPOSE) --env-file $(BACKEND)/.env build backend frontend
 
 up:
 	@[ -f $(BACKEND)/.env ] || cp $(BACKEND)/.env.example $(BACKEND)/.env
-	$(COMPOSE) up -d --build
+	$(COMPOSE) --env-file $(BACKEND)/.env up -d --build
 
 run: up
 
