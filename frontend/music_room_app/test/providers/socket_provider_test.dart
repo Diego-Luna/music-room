@@ -328,6 +328,21 @@ void main() {
       verify(() => notifications.fetchNotifications()).called(1);
       verify(() => socket.emit('room:leave', {'roomId': 'room_1'})).called(1);
     });
+
+    test('room:created refreshes both room lists', () {
+      when(() => playlists.fetchPlaylists(force: true)).thenAnswer((_) async {});
+      when(() => events.fetchEvents(force: true)).thenAnswer((_) async {});
+
+      build();
+      socketListeners['room:created']?.call({
+        'roomId': 'room_1',
+        'kind': 'VOTE',
+        'name': 'New',
+      });
+
+      verify(() => playlists.fetchPlaylists(force: true)).called(1);
+      verify(() => events.fetchEvents(force: true)).called(1);
+    });
   });
 
   group('Realtime Notification Events', () {

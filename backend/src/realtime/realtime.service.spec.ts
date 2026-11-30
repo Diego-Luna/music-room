@@ -36,6 +36,13 @@ describe('RealtimeService', () => {
     await expect(fresh.disconnectUserFromRoom('u', 'r')).resolves.toBeUndefined();
   });
 
+  it('broadcasts to every connected client', () => {
+    const broadcast = vi.fn();
+    service.setServer({ to, emit: broadcast } as never);
+    service.emitToAll('room:created', { roomId: 'room-1' });
+    expect(broadcast).toHaveBeenCalledWith('room:created', { roomId: 'room-1' });
+  });
+
   it('removes the user sockets from the room channel', async () => {
     const socketsLeave = vi.fn().mockResolvedValue(undefined);
     const inRoom = vi.fn(() => ({ socketsLeave }));

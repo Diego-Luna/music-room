@@ -21,6 +21,7 @@ describe('RoomsService', () => {
     emitToUser: ReturnType<typeof vi.fn>;
     emitToRoom: ReturnType<typeof vi.fn>;
     disconnectUserFromRoom: ReturnType<typeof vi.fn>;
+    emitToAll: ReturnType<typeof vi.fn>;
   };
   let subscription: {
     assertPremium: ReturnType<typeof vi.fn>;
@@ -73,6 +74,7 @@ describe('RoomsService', () => {
       emitToUser: vi.fn(),
       emitToRoom: vi.fn(),
       disconnectUserFromRoom: vi.fn().mockResolvedValue(undefined),
+      emitToAll: vi.fn(),
     };
     subscription = {
       assertPremium: vi.fn(),
@@ -111,6 +113,11 @@ describe('RoomsService', () => {
         data: { roomId: 'room-1', userId: 'user-1', role: 'OWNER' },
       });
       expect(room.id).toBe('room-1');
+      expect(realtime.emitToAll).toHaveBeenCalledWith('room:created', {
+        roomId: 'room-1',
+        kind: 'VOTE',
+        name: 'Chill',
+      });
     });
 
     it('rejects a SCHEDULED vote window missing start/end', async () => {
@@ -457,6 +464,11 @@ describe('RoomsService', () => {
       await service.remove('room-1', 'user-1');
       expect(prisma.room.delete).toHaveBeenCalledWith({
         where: { id: 'room-1' },
+      });
+      expect(realtime.emitToAll).toHaveBeenCalledWith('room:deleted', {
+        roomId: 'room-1',
+        kind: 'VOTE',
+        name: 'Chill',
       });
     });
 

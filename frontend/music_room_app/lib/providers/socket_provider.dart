@@ -355,6 +355,33 @@ class SocketProvider extends ChangeNotifier {
       });
     });
 
+    _socket.on('room:created', (_) {
+      _handleIncomingEvent(() {
+        _eventsProvider.fetchEvents(force: true);
+        _playlistsProvider.fetchPlaylists(force: true);
+      });
+    });
+    _socket.on('room:deleted', (data) {
+      _handleIncomingEvent(() {
+        String roomId = '';
+        String roomName = '';
+        if (data is Map) {
+          roomId = data['roomId'] as String? ?? '';
+          roomName = data['name'] as String? ?? '';
+        }
+        _eventsProvider.fetchEvents(force: true);
+        _playlistsProvider.fetchPlaylists(force: true);
+        final wasInside = roomId.isNotEmpty && _currentRoomId == roomId;
+        if (roomId.isNotEmpty) leaveRoom(roomId);
+        if (wasInside) {
+          final router = AppRouter.router;
+          if (router.canPop()) router.pop();
+          final suffix = roomName.isNotEmpty ? ' "$roomName"' : '';
+          _showPlainSnackBar('This room$suffix is no longer available');
+        }
+      });
+    });
+
     // * Playback (vote queue progression). The back drives "now playing" via
     // * track:nowPlaying; delegated play/pause/next/volume arrive via
     // * playback:command (handled by the delegation feature, T9).
@@ -499,6 +526,28 @@ class SocketProvider extends ChangeNotifier {
   // * Informational snackbar (no "View" action) shown when we are removed
   // * from a room — the room no longer exists for us, so there is nowhere to
   // * navigate to.
+  void _showPlainSnackBar(String message) {
+    final context = rootScaffoldMessengerKey.currentContext;
+    if (context == null) return;
+    final theme = Theme.of(context);
+    rootScaffoldMessengerKey.currentState?.hideCurrentSnackBar();
+    rootScaffoldMessengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: TextStyle(
+            color: theme.colorScheme.onSecondaryContainer,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        backgroundColor: theme.colorScheme.secondaryContainer,
+        duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+
   void _showRoomKickedSnackBar(String roomName) {
     final context = rootScaffoldMessengerKey.currentContext;
     if (context == null) return;

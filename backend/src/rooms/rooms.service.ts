@@ -30,7 +30,7 @@ export class RoomsService {
     await this.requirePlaylistEntitlement(userId, dto.kind);
     await this.requireRoomQuota(userId);
 
-    return this.prisma.$transaction(async (tx) => {
+    const room = await this.prisma.$transaction(async (tx) => {
       const room = await tx.room.create({
         data: {
           name: dto.name,
@@ -53,6 +53,12 @@ export class RoomsService {
       });
       return { ...room, myRole: 'OWNER' as const, canEdit: true };
     });
+    this.realtime?.emitToAll('room:created', {
+      roomId: room.id,
+      kind: room.kind,
+      name: room.name,
+    });
+    return room;
   }
 
   async findOne(roomId: string, userId: string) {
@@ -235,6 +241,11 @@ export class RoomsService {
       throw new ForbiddenException('Only the owner can delete this room');
     }
     await this.prisma.room.delete({ where: { id: roomId } });
+    this.realtime?.emitToAll('room:deleted', {
+      roomId,
+      kind: room.kind,
+      name: room.name,
+    });
   }
 
   private async requireEditableRoom(roomId: string, userId: string) {
