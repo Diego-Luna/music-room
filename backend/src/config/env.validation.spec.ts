@@ -22,7 +22,7 @@ describe('envValidationSchema', () => {
     expect(value.AUTH_THROTTLE_TTL).toBe(60000);
     expect(value.AUTH_THROTTLE_LIMIT).toBe(10);
     expect(value.APP_BASE_URL).toBe('http://localhost:3000');
-    expect(value.APP_FRONTEND_URL).toBe('http://localhost:8080');
+    expect(value.APP_FRONTEND_URL).toBe('http://localhost:5173');
     expect(value.SMTP_HOST).toBe('localhost');
     expect(value.SMTP_PORT).toBe(1025);
     expect(value.SMTP_FROM).toContain('musicroom.local');

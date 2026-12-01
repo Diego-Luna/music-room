@@ -22,7 +22,7 @@ export class MailService {
     );
     this.frontendUrl = this.configService.get<string>(
       'APP_FRONTEND_URL',
-      'http://localhost:8080',
+      'http://localhost:5173',
     );
 
     this.transporter = nodemailer.createTransport({

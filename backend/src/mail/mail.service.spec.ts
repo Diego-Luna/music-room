@@ -28,7 +28,7 @@ describe('MailService', () => {
           SMTP_PASSWORD: '',
           SMTP_SECURE: false,
           SMTP_FROM: 'Music Room <no-reply@musicroom.local>',
-          APP_FRONTEND_URL: 'http://localhost:8080',
+          APP_FRONTEND_URL: 'http://localhost:5173',
         };
         return map[key] ?? defaultValue;
       }),
@@ -72,7 +72,7 @@ describe('MailService', () => {
       expect(call.from).toBe('Music Room <no-reply@musicroom.local>');
       expect(call.subject).toMatch(/verify/i);
       expect(call.html).toContain('verify-token-abc');
-      expect(call.html).toContain('http://localhost:8080');
+      expect(call.html).toContain('http://localhost:5173');
     });
   });
 

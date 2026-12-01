@@ -33,7 +33,7 @@ export const envValidationSchema = Joi.object({
   AUTH_THROTTLE_LIMIT: Joi.number().default(10),
 
   APP_BASE_URL: Joi.string().uri().default('http://localhost:3000'),
-  APP_FRONTEND_URL: Joi.string().uri().default('http://localhost:8080'),
+  APP_FRONTEND_URL: Joi.string().uri().default('http://localhost:5173'),
 
   SMTP_HOST: Joi.string().default('localhost'),
   SMTP_PORT: Joi.number().default(1025),
