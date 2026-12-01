@@ -105,17 +105,11 @@ class ApiClient {
 
             final completer = Completer<bool>();
             _refreshCompleter = completer;
+            var refreshed = false;
             try {
-              final success = await _refreshToken();
-              if (success) {
-                completer.complete(true);
-                _refreshCompleter = null;
-                return _retryWithFreshToken(err, handler);
-              }
-              completer.complete(false);
+              refreshed = await _refreshToken();
+              completer.complete(refreshed);
               _refreshCompleter = null;
-              onUnauthorized?.call();
-              return handler.next(err);
             } catch (e) {
               if (!completer.isCompleted) {
                 completer.complete(false);
@@ -123,6 +117,11 @@ class ApiClient {
               _refreshCompleter = null;
               return handler.next(err);
             }
+            if (refreshed) {
+              return _retryWithFreshToken(err, handler);
+            }
+            onUnauthorized?.call();
+            return handler.next(err);
           }
           return handler.next(err);
         },
