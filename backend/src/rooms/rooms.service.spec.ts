@@ -120,6 +120,31 @@ describe('RoomsService', () => {
       });
     });
 
+    it('emits room:created only to the owner when visibility is PRIVATE', async () => {
+      prisma.room.create.mockResolvedValue({
+        ...roomRow,
+        visibility: 'PRIVATE',
+      });
+      prisma.roomMember.create.mockResolvedValue({ id: 'm1' });
+
+      await service.create('user-1', {
+        name: 'Chill',
+        kind: 'VOTE',
+        visibility: 'PRIVATE',
+      });
+
+      expect(realtime.emitToAll).not.toHaveBeenCalled();
+      expect(realtime.emitToUser).toHaveBeenCalledWith(
+        'user-1',
+        'room:created',
+        {
+          roomId: 'room-1',
+          kind: 'VOTE',
+          name: 'Chill',
+        },
+      );
+    });
+
     it('rejects a SCHEDULED vote window missing start/end', async () => {
       await expect(
         service.create('user-1', {
@@ -470,6 +495,25 @@ describe('RoomsService', () => {
         kind: 'VOTE',
         name: 'Chill',
       });
+    });
+
+    it('emits room:deleted only to the room channel when visibility is PRIVATE', async () => {
+      prisma.room.findUnique.mockResolvedValue({
+        ...roomRow,
+        visibility: 'PRIVATE',
+      });
+      await service.remove('room-1', 'user-1');
+
+      expect(realtime.emitToAll).not.toHaveBeenCalled();
+      expect(realtime.emitToRoom).toHaveBeenCalledWith(
+        'room-1',
+        'room:deleted',
+        {
+          roomId: 'room-1',
+          kind: 'VOTE',
+          name: 'Chill',
+        },
+      );
     });
 
     it('rejects an ADMIN (only the owner can delete)', async () => {

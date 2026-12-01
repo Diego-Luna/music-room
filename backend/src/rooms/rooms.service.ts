@@ -53,11 +53,17 @@ export class RoomsService {
       });
       return { ...room, myRole: 'OWNER' as const, canEdit: true };
     });
-    this.realtime?.emitToAll('room:created', {
+    const payload = {
       roomId: room.id,
       kind: room.kind,
       name: room.name,
-    });
+    };
+    // ! V.2.1 / V.2.3 / V.6: never broadcast private room metadata to unrelated clients
+    if (room.visibility === 'PUBLIC') {
+      this.realtime?.emitToAll('room:created', payload);
+    } else {
+      this.realtime?.emitToUser(userId, 'room:created', payload);
+    }
     return room;
   }
 
@@ -241,11 +247,16 @@ export class RoomsService {
       throw new ForbiddenException('Only the owner can delete this room');
     }
     await this.prisma.room.delete({ where: { id: roomId } });
-    this.realtime?.emitToAll('room:deleted', {
+    const payload = {
       roomId,
       kind: room.kind,
       name: room.name,
-    });
+    };
+    if (room.visibility === 'PUBLIC') {
+      this.realtime?.emitToAll('room:deleted', payload);
+    } else {
+      this.realtime?.emitToRoom(roomId, 'room:deleted', payload);
+    }
   }
 
   private async requireEditableRoom(roomId: string, userId: string) {
